@@ -1,0 +1,13 @@
+# ===== 编译输出 =====
+bin/
+out/
+target/
+build/
+*.class
+
+# ===== IntelliJ IDEA =====
+.idea/
+*.iml
+
+# ===== 本地配置（数据库账号密码等，禁止提交）=====
+config.properties
