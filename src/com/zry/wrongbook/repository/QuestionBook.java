@@ -15,7 +15,7 @@ import java.util.TreeMap;
  * 错题本仓库 QuestionBook（repository 层）。
  *
  * <p>用 ArrayList&lt;Question&gt; 保存全部错题，相当于一个内存中的小数据库。
- * 这一层只负责“存”和“取”，不打印菜单、不做输入校验。</p>
+ * 这一层负责“存”和“取”；下面的 main() 只用于自测，正式打印在 ui 层。</p>
  */
 public class QuestionBook {
 
@@ -26,23 +26,33 @@ public class QuestionBook {
     private long nextId = 1;
 
     /**
-     * 新增一道错题：先用 nextId++ 生成编号，再创建 Question 对象加入集合。
+     * 新增一道错题：先校验，再用 nextId++ 生成编号并加入集合。
      *
      * <p>注意 nextId++ 是“先用后加”：这一次用 nextId 当前的值，
      * 自增发生在本次取值之后，所以第一题的编号是 1，第二题是 2。</p>
      *
      * @return 刚创建好的错题（已经带上编号）
+     * @throws IllegalArgumentException 当标签、题目或答案为空时
      */
     public Question add(String tag, String content, String answer) {
-        Question question = new Question(nextId++, tag, content, answer);
+        if (isBlank(tag) || isBlank(content) || isBlank(answer)) {
+            throw new IllegalArgumentException("标签、题目、答案都不能为空");
+        }
+
+        Question question = new Question(nextId++, tag.trim(), content.trim(), answer.trim());
         questions.add(question);
         return question;
     }
 
+    /** 判断字符串是否为 null 或只有空格。 */
+    private boolean isBlank(String text) {
+        return text == null || text.trim().isEmpty();
+    }
+
     /**
      * 返回全部错题。
-     * 这里返回一个新列表（副本），避免外部拿到后直接把内部集合改掉。
-     * 课程作业里写 return questions; 也能运行。
+     * 这里返回一个新列表（副本），避免外部拿到后对列表增删。
+     * 注意这是浅拷贝：列表里的 Question 对象还是同一批，改对象内部状态仍会影响仓库。
      */
     public List<Question> findAll() {
         return new ArrayList<>(questions);
@@ -110,6 +120,10 @@ public class QuestionBook {
      */
     @Deprecated
     public int removeByTagWrongWay(String tag) {
+        if (tag == null) {
+            return 0;
+        }
+
         int removed = 0;
         for (Question question : questions) {   // 增强 for 隐藏了 iterator
             if (tag.equals(question.getTag())) {
@@ -130,6 +144,10 @@ public class QuestionBook {
      * @return 实际导入的条数（重复的已经跳过）
      */
     public int importQuestions(List<Question> incoming) {
+        if (incoming == null) {
+            return 0;
+        }
+
         // 已经在本子里的编号也算“已存在”，避免导入后出现两条同号错题
         Set<Long> seenIds = new HashSet<>();
         for (Question existing : questions) {
@@ -138,6 +156,9 @@ public class QuestionBook {
 
         int imported = 0;
         for (Question question : incoming) {
+            if (question == null) {
+                continue;
+            }
             if (!seenIds.add(question.getId())) {
                 continue;                       // add 返回 false：编号重复，跳过
             }
@@ -165,6 +186,10 @@ public class QuestionBook {
     public TreeMap<String, Integer> countByTag() {
         Map<String, Integer> counts = new HashMap<>();
         for (Question question : questions) {
+            // add() 已经拦了 null，这里再防一手：TreeMap 不接受 null key
+            if (question.getTag() == null) {
+                continue;
+            }
             // 等价于：有该 tag 就把值 +1，没有就先放 1
             counts.merge(question.getTag(), 1, Integer::sum);
         }

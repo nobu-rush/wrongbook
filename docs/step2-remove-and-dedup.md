@@ -3,7 +3,8 @@
 任务来源：按步骤完成任务（增强 for 里 remove → Iterator.remove → 导入去重）。
 
 运行环境：JDK 25（javac 25.0.4.1 / Windows），源码 UTF-8。完整运行日志见
-[step2-run-output.txt](step2-run-output.txt)。
+[step2-run-output.txt](step2-run-output.txt)。日志中的行号是当时运行时的记录，
+后续代码有调整，行号以文中链接为准。
 
 ## 怎么运行
 
@@ -19,7 +20,7 @@ VS Code 里也可以直接打开
 
 ## 第 1 步：先复现 ConcurrentModificationException
 
-错误写法在 [QuestionBook.java:109](../src/com/zry/wrongbook/repository/QuestionBook.java#L109-L118)：
+错误写法在 [QuestionBook.java:122](../src/com/zry/wrongbook/repository/QuestionBook.java#L122-L133)：
 
 ```java
 for (Question question : questions) {   // 增强 for 把 iterator 藏起来了
@@ -37,7 +38,7 @@ for (Question question : questions) {   // 增强 for 把 iterator 藏起来了
 java.util.ConcurrentModificationException
     at java.base/java.util.ArrayList$Itr.checkForComodification(ArrayList.java:1096)
     at java.base/java.util.ArrayList$Itr.next(ArrayList.java:1050)
-    at com.zry.wrongbook.repository.QuestionBook.removeByTagWrongWay(QuestionBook.java:111)
+    at com.zry.wrongbook.repository.QuestionBook.removeByTagWrongWay(QuestionBook.java:128)
     at com.zry.wrongbook.ui.StepTwoDemo.demoWrongWay(StepTwoDemo.java:45)
     at com.zry.wrongbook.ui.StepTwoDemo.main(StepTwoDemo.java:29)
 异常发生后集合里还剩 5 条（只删掉了第一条，数据已经不一致）：
@@ -55,7 +56,7 @@ java.util.ConcurrentModificationException
 - 增强 for 下一次 `next()` 会先调 `checkForComodification()`，发现两个值不相等，
   立刻抛 `ConcurrentModificationException`。
 
-**为什么栈顶指向 `for` 那行（111 行）而不是 `remove` 那行：**
+**为什么栈顶指向 `for` 那行（128 行）而不是 `remove` 那行：**
 增强 for 的 `iterator.next()` 被编译器放在循环头，异常是在“下一次取元素”时抛的，
 所以堆栈落在 `for` 行。
 
@@ -66,7 +67,7 @@ CME 是在 remove 之后的**下一次 `next()`** 才抛。如果被删的正好
 
 ## 第 2 步：改成 Iterator.remove
 
-正确写法在 [QuestionBook.java:83](../src/com/zry/wrongbook/repository/QuestionBook.java#L83-L98)：
+正确写法在 [QuestionBook.java:96](../src/com/zry/wrongbook/repository/QuestionBook.java#L96-L111)：
 
 ```java
 Iterator<Question> iterator = questions.iterator();
@@ -102,7 +103,7 @@ removeByTag("数学") 删除 3 条，剩余 3 条：
 
 数据：编号 101、102、103、103、104、105 —— 6 条，其中编号 103 重复两次。
 
-去重代码在 [QuestionBook.java:129](../src/com/zry/wrongbook/repository/QuestionBook.java#L129-L149)：
+去重代码在 [QuestionBook.java:146](../src/com/zry/wrongbook/repository/QuestionBook.java#L146-L176)：
 
 ```java
 Set<Long> seenIds = new HashSet<>();
@@ -138,7 +139,7 @@ questions.add(question);
 
 | 检查项 | 结论 |
 | --- | --- |
-| 两种写法差在哪一行 | 错误版 `questions.remove(question)`（113 行）vs 正确版 `iterator.remove()`（93 行） |
+| 两种写法差在哪一行 | 错误版 `questions.remove(question)`（130 行）vs 正确版 `iterator.remove()`（106 行） |
 | hasNext / next 是否配对 | 配对：`while (iterator.hasNext())`，循环体内只调一次 `next()` |
 | 删除后有没有继续遍历 | 正确版继续 while，安全；错误版下一次 `next()` 立即 CME |
 | 6 条数据、2 条重号 | 101~105，103 出现 2 次 |

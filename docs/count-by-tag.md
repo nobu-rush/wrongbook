@@ -1,6 +1,6 @@
 # 按标签统计：HashMap + merge → TreeMap
 
-在 [QuestionBook.java:165](../src/com/zry/wrongbook/repository/QuestionBook.java#L165-L172)
+在 [QuestionBook.java:186](../src/com/zry/wrongbook/repository/QuestionBook.java#L186-L198)
 新增 `countByTag()`，返回按标签字典序排列的 `TreeMap<String, Integer>`。
 
 ## 方法实现
@@ -9,6 +9,10 @@
 public TreeMap<String, Integer> countByTag() {
     Map<String, Integer> counts = new HashMap<>();
     for (Question question : questions) {
+        // add() 已经拦了 null，这里再防一手：TreeMap 不接受 null key
+        if (question.getTag() == null) {
+            continue;
+        }
         // 等价于：有该 tag 就把值 +1，没有就先放 1
         counts.merge(question.getTag(), 1, Integer::sum);
     }

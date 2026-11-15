@@ -7,6 +7,7 @@ import com.zry.wrongbook.util.IdGenerator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * 错题服务（service 层）。
@@ -46,6 +47,11 @@ public class WrongBookService {
     /** 查询全部错题（直接转发给仓库）。 */
     public List<WrongBookItem> listAll() {
         return repository.findAll();
+    }
+
+    /** 按编号查询一条错题；找不到时 Optional 为空。 */
+    public Optional<WrongBookItem> findById(long id) {
+        return repository.findById(id);
     }
 
     /**

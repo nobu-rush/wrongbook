@@ -40,6 +40,12 @@ public class WrongBookApp {
                 case "3":
                     countBySubject();
                     break;
+                case "4":
+                    findById();
+                    break;
+                case "5":
+                    deleteById();
+                    break;
                 case "0":
                     System.out.println("已退出，再见！");
                     return; // 结束 main 方法，程序退出
@@ -56,6 +62,8 @@ public class WrongBookApp {
         System.out.println("1. 录入错题");
         System.out.println("2. 查看全部错题");
         System.out.println("3. 按科目统计");
+        System.out.println("4. 按编号查询");
+        System.out.println("5. 删除错题");
         System.out.println("0. 退出");
         System.out.print("请选择：");
     }
@@ -103,6 +111,47 @@ public class WrongBookApp {
         System.out.println("按科目统计：");
         for (Map.Entry<String, Integer> entry : counts.entrySet()) {
             System.out.println("  " + entry.getKey() + "：" + entry.getValue() + " 条");
+        }
+    }
+
+    /** 按编号查询一条错题 */
+    private static void findById() {
+        Long id = readId();
+        if (id == null) {
+            return;
+        }
+
+        WrongBookItem found = service.findById(id).orElse(null);
+        if (found == null) {
+            System.out.println("编号 " + id + " 不存在。");
+        } else {
+            System.out.println("找到：" + found);
+        }
+    }
+
+    /** 按编号删除一条错题 */
+    private static void deleteById() {
+        Long id = readId();
+        if (id == null) {
+            return;
+        }
+
+        if (service.remove(id)) {
+            System.out.println("已删除编号 " + id + "。");
+        } else {
+            System.out.println("编号 " + id + " 不存在，未删除。");
+        }
+    }
+
+    /** 读取一个编号；输入不是数字时返回 null */
+    private static Long readId() {
+        System.out.print("编号：");
+        String text = scanner.nextLine().trim();
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException e) {
+            System.out.println("编号必须是数字。");
+            return null;
         }
     }
 }
