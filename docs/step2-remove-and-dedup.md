@@ -11,16 +11,16 @@
 在 `D:\code\wrongbook\wrongbook` 目录下：
 
 ```powershell
-javac -encoding UTF-8 -d bin (Get-ChildItem -Recurse -Filter *.java).FullName
-java "-Dstdout.encoding=UTF-8" -cp bin com.zry.wrongbook.ui.StepTwoDemo
+.\mvnw.cmd -q clean package
+java "-Dstdout.encoding=UTF-8" -cp target/classes com.zry.wrongbook.ui.StepTwoDemo
 ```
 
 VS Code 里也可以直接打开
-[StepTwoDemo.java](../src/com/zry/wrongbook/ui/StepTwoDemo.java) 点 Run。
+[StepTwoDemo.java](../src/main/java/com/zry/wrongbook/ui/StepTwoDemo.java) 点 Run。
 
 ## 第 1 步：先复现 ConcurrentModificationException
 
-错误写法在 [QuestionBook.java:122](../src/com/zry/wrongbook/repository/QuestionBook.java#L122-L133)：
+错误写法在 [QuestionBook.java:122](../src/main/java/com/zry/wrongbook/repository/QuestionBook.java#L122-L133)：
 
 ```java
 for (Question question : questions) {   // 增强 for 把 iterator 藏起来了
@@ -67,7 +67,7 @@ CME 是在 remove 之后的**下一次 `next()`** 才抛。如果被删的正好
 
 ## 第 2 步：改成 Iterator.remove
 
-正确写法在 [QuestionBook.java:96](../src/com/zry/wrongbook/repository/QuestionBook.java#L96-L111)：
+正确写法在 [QuestionBook.java:96](../src/main/java/com/zry/wrongbook/repository/QuestionBook.java#L96-L111)：
 
 ```java
 Iterator<Question> iterator = questions.iterator();
@@ -103,7 +103,7 @@ removeByTag("数学") 删除 3 条，剩余 3 条：
 
 数据：编号 101、102、103、103、104、105 —— 6 条，其中编号 103 重复两次。
 
-去重代码在 [QuestionBook.java:146](../src/com/zry/wrongbook/repository/QuestionBook.java#L146-L176)：
+去重代码在 [QuestionBook.java:146](../src/main/java/com/zry/wrongbook/repository/QuestionBook.java#L146-L176)：
 
 ```java
 Set<Long> seenIds = new HashSet<>();

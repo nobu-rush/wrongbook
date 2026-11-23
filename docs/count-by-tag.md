@@ -1,6 +1,6 @@
 # 按标签统计：HashMap + merge → TreeMap
 
-在 [QuestionBook.java:186](../src/com/zry/wrongbook/repository/QuestionBook.java#L186-L198)
+在 [QuestionBook.java:186](../src/main/java/com/zry/wrongbook/repository/QuestionBook.java#L186-L198)
 新增 `countByTag()`，返回按标签字典序排列的 `TreeMap<String, Integer>`。
 
 ## 方法实现
@@ -42,7 +42,7 @@ public TreeMap<String, Integer> countByTag() {
 
 ## 调用与打印示例
 
-完整代码见 [CountByTagDemo.java](../src/com/zry/wrongbook/ui/CountByTagDemo.java)：
+完整代码见 [CountByTagDemo.java](../src/main/java/com/zry/wrongbook/ui/CountByTagDemo.java)：
 
 ```java
 QuestionBook book = new QuestionBook();
@@ -95,6 +95,6 @@ pinyinOrder.putAll(counts);
 
 ```powershell
 cd D:\code\wrongbook\wrongbook
-javac -encoding UTF-8 -d bin (Get-ChildItem -Recurse -Filter *.java).FullName
-java "-Dstdout.encoding=UTF-8" -cp bin com.zry.wrongbook.ui.CountByTagDemo
+.\mvnw.cmd -q clean package
+java "-Dstdout.encoding=UTF-8" -cp target/classes com.zry.wrongbook.ui.CountByTagDemo
 ```
