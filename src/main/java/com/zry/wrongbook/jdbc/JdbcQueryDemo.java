@@ -8,7 +8,7 @@ import java.sql.SQLException;                                    // 导入 JDBC 
 public class JdbcQueryDemo {                                     // 类名和文件名保持一致
 
     public static void main(String[] args) {                     // 程序入口
-        // 连接地址、用户名、密码统一从 DbConfig 读取（环境变量 / config.properties / 默认值）
+        // 连接地址、用户名、密码统一从 DbConfig 读取（环境变量 / JVM 参数 / config.properties）
         DbConfig config = DbConfig.load();
 
         String sql = "SELECT id, subject, question, answer, wrong_count "  // SQL 前半段：要查询的列

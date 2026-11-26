@@ -79,7 +79,8 @@ public class WrongBookApp {
             System.out.println("请先执行 sql/wrongbook.sql 建库建表，再检查 config.properties 或环境变量。");
             System.out.println("如果只想临时试用，不保存数据，请在运行参数里加 --memory。");
         } catch (IllegalStateException e) {
-            System.out.println("配置读取失败：" + e.getMessage());
+            System.out.println("配置错误：" + e.getMessage());
+            System.out.println("可以从 config.properties.example 复制一份 config.properties，填写 db.password。");
         }
     }
 

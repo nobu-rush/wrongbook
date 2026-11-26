@@ -71,8 +71,9 @@ if (useJdbc) {
 
 1. 环境变量：`WRONGBOOK_DB_URL`、`WRONGBOOK_DB_USER`、`WRONGBOOK_DB_PASSWORD`；
 2. JVM 参数：`-Dwrongbook.db.url=...`、`-Dwrongbook.db.user=...`；
-3. 项目根目录的 `config.properties`；
-4. 默认值：`127.0.0.1:3306/wrongbook`、`root`、`123456`。
+3. `config.properties`，默认在工作目录；也可以用
+   `-Dwrongbook.config=/绝对路径/config.properties` 指定；
+4. 默认地址/用户名：`127.0.0.1:3306/wrongbook`、`root`。密码没有默认值，必须显式配置。
 
 模板是 [config.properties.example](../config.properties.example)，复制后修改：
 
@@ -81,8 +82,9 @@ Copy-Item config.properties.example config.properties
 notepad config.properties
 ```
 
-`config.properties` 已在 `.gitignore` 里，真实密码不会被提交。密码允许为空，
-所以配置读取对密码单独用了“只判断 null”的逻辑，而不是“空白就忽略”。
+`config.properties` 已在 `.gitignore` 里，真实密码不会被提交。密码允许为空字符串，
+所以配置读取对密码单独用了“只判断 null”的逻辑；但完全没有配置密码时会直接报错，
+不会偷偷使用某个默认密码。
 
 ## 4. JDBC 仓库的四个关键点
 

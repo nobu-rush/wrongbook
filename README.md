@@ -65,10 +65,10 @@ mysql -u root -p --default-character-set=utf8mb4 -e "source sql/wrongbook.sql"
 脚本会创建 `wrongbook` 库、`wrong_book` 表和一条“数学”示例数据。
 重复执行时 `CREATE ... IF NOT EXISTS` 不会报错，示例数据也不会重复插入。
 
-### 2. 配置数据库（可选）
+### 2. 配置数据库（必填）
 
-默认连接是 `127.0.0.1:3306/wrongbook`、用户 `root`、密码 `123456`，和本地示例一致。
-如果本机不同，复制模板后修改：
+默认地址是 `127.0.0.1:3306/wrongbook`、用户 `root`，但**密码没有默认值**。
+先复制模板，再填入自己的密码：
 
 ```powershell
 Copy-Item config.properties.example config.properties
@@ -82,7 +82,14 @@ $env:WRONGBOOK_DB_USER = "root"
 $env:WRONGBOOK_DB_PASSWORD = "你的密码"
 ```
 
-优先级：环境变量 → JVM 参数（`-Dwrongbook.db.*`）→ `config.properties` → 默认值。
+优先级：环境变量 → JVM 参数（`-Dwrongbook.db.*`）→ `config.properties` → 默认地址/用户名。
+密码必须由前三者之一提供；完全不配置密码时，程序会直接提示配置错误。
+
+如果从别的目录启动，可以用下面的参数指定配置文件位置：
+
+```powershell
+java "-Dwrongbook.config=D:\code\wrongbook\wrongbook\config.properties" ...
+```
 
 ### 3. 构建
 

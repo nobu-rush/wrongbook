@@ -7,5 +7,6 @@ db.url=jdbc:mysql://127.0.0.1:3306/wrongbook?useSSL=false&allowPublicKeyRetrieva
 
 db.user=root
 
-# 换成自己的 MySQL 密码；如果密码为空，写成 db.password=
-db.password=123456
+# 必填：换成自己的 MySQL 密码；如果密码为空，写成 db.password=
+# 不要把真实密码写进本模板，也不要把 config.properties 提交到 Git
+db.password=change-me

@@ -18,6 +18,10 @@ import java.util.Optional;
  */
 public class WrongBookService {
 
+    private static final int MAX_SUBJECT_LENGTH = 50;
+    private static final int MAX_QUESTION_LENGTH = 500;
+    private static final int MAX_ANSWER_LENGTH = 500;
+
     /** service 依赖 repository 接口，而不是某个具体实现 */
     private final WrongBookRepository repository;
 
@@ -41,14 +45,23 @@ public class WrongBookService {
             throw new IllegalArgumentException("科目、题目、答案都不能为空");
         }
 
-        // 2. 组装实体；id 先留 0，保存时由仓库分配
+        // 2. 业务校验：长度不能超过数据库字段
+        String trimmedSubject = subject.trim();
+        String trimmedQuestion = question.trim();
+        String trimmedAnswer = answer.trim();
+
+        validateLength(trimmedSubject, MAX_SUBJECT_LENGTH, "科目");
+        validateLength(trimmedQuestion, MAX_QUESTION_LENGTH, "题目");
+        validateLength(trimmedAnswer, MAX_ANSWER_LENGTH, "答案");
+
+        // 3. 组装实体；id 先留 0，保存时由仓库分配
         WrongBookItem item = new WrongBookItem(
                 0,
-                subject.trim(),
-                question.trim(),
-                answer.trim());
+                trimmedSubject,
+                trimmedQuestion,
+                trimmedAnswer);
 
-        // 3. 真正的持久化交给 repository
+        // 4. 真正的持久化交给 repository
         return repository.save(item);
     }
 
@@ -85,5 +98,14 @@ public class WrongBookService {
     /** 判断字符串是否为 null 或只有空格（Java 11+ 也可用 String.isBlank）。 */
     private boolean isBlank(String text) {
         return text == null || text.trim().isEmpty();
+    }
+
+    /** 按 Unicode 码点校验长度，避免中文字符被错误地按字节计算。 */
+    private void validateLength(String value, int maxLength, String fieldName) {
+        int length = value.codePointCount(0, value.length());
+        if (length > maxLength) {
+            throw new IllegalArgumentException(
+                    fieldName + "不能超过 " + maxLength + " 个字符");
+        }
     }
 }
