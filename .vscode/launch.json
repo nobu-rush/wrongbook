@@ -1,0 +1,27 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "SqlInjectionDemo",
+            "request": "launch",
+            "mainClass": "com.zry.wrongbook.jdbc.SqlInjectionDemo",
+            "projectName": "wrongbook"
+        },
+        {
+            "type": "java",
+            "name": "WrongBookApp (MySQL, 默认)",
+            "request": "launch",
+            "mainClass": "com.zry.wrongbook.ui.WrongBookApp",
+            "console": "integratedTerminal"
+        },
+        {
+            "type": "java",
+            "name": "WrongBookApp (内存, 临时)",
+            "request": "launch",
+            "mainClass": "com.zry.wrongbook.ui.WrongBookApp",
+            "console": "integratedTerminal",
+            "args": "--memory"
+        }
+    ]
+}

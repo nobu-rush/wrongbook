@@ -2,61 +2,52 @@ package com.zry.wrongbook.repository;
 
 import com.zry.wrongbook.entity.WrongBookItem;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
- * 错题仓库（repository 层）。
+ * 错题仓库接口（repository 层）。
  *
- * <p>职责：只负责“存”和“取”，相当于一个小型数据库。
- * 这里为了不引入数据库，用内存中的 ArrayList 来模拟一张表。
- * 以后换成 MySQL / JDBC 时，只需要改这一层，其他层不用动。</p>
+ * <p>接口只描述“仓库能做什么”，不关心数据到底放在哪里。
+ * 目前有两个实现：</p>
+ *
+ * <ul>
+ *   <li>{@link InMemoryWrongBookRepository}：数据放在 ArrayList 里，进程退出就没了；</li>
+ *   <li>{@link JdbcWrongBookRepository}：数据放在 MySQL 的 wrong_book 表里。</li>
+ * </ul>
+ *
+ * <p>service 层只依赖这个接口，所以从内存版换成数据库版时，
+ * 业务代码一行都不用改。</p>
  */
-public class WrongBookRepository {
-
-    /** 内存中的错题列表，相当于数据库里的一行行记录 */
-    private final List<WrongBookItem> items = new ArrayList<>();
+public interface WrongBookRepository {
 
     /**
-     * 保存一条错题。
-     * 如果 id 已经存在就覆盖（相当于更新），否则追加（相当于新增）。
+     * 保存一条新错题，并把仓库生成的编号回填到对象里。
+     *
+     * <p>编号由仓库负责：新增时把 id 设为 0，保存成功后用返回值的 id 为准。
+     * 内存版对传入的正数 id 会保留（兼容导入），数据库版始终使用 AUTO_INCREMENT。</p>
+     *
+     * @return 带新编号的错题
      */
-    public void save(WrongBookItem item) {
-        for (int i = 0; i < items.size(); i++) {
-            if (items.get(i).getId() == item.getId()) {
-                items.set(i, item); // 覆盖旧记录
-                return;
-            }
-        }
-        items.add(item); // 新记录
-    }
+    WrongBookItem save(WrongBookItem item);
 
-    /** 查询全部错题。返回新列表，避免外面直接改动内部集合。 */
-    public List<WrongBookItem> findAll() {
-        return new ArrayList<>(items);
-    }
+    /** 查询全部错题，按编号从小到大排列。 */
+    List<WrongBookItem> findAll();
 
-    /**
-     * 按 id 查询一条错题。
-     * 找不到时返回 Optional.empty()，调用方就不用担心 null 了。
-     */
-    public Optional<WrongBookItem> findById(long id) {
-        for (WrongBookItem item : items) {
-            if (item.getId() == id) {
-                return Optional.of(item);
-            }
-        }
-        return Optional.empty();
-    }
+    /** 按编号查询；找不到时返回 Optional.empty()。 */
+    Optional<WrongBookItem> findById(long id);
 
-    /** 按 id 删除，返回是否真的删掉了。 */
-    public boolean deleteById(long id) {
-        return items.removeIf(item -> item.getId() == id);
-    }
+    /** 按编号删除，返回是否真的删掉了。 */
+    boolean deleteById(long id);
 
     /** 当前一共有多少条错题。 */
-    public int count() {
-        return items.size();
-    }
+    int count();
+
+    /**
+     * 按科目统计数量，按科目第一次出现的顺序排列。
+     *
+     * <p>内存版靠遍历累加，数据库版直接交给 SQL 的 GROUP BY。</p>
+     */
+    Map<String, Integer> countBySubject();
 }

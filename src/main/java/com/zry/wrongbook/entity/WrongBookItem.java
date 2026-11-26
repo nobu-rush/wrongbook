@@ -8,7 +8,7 @@ package com.zry.wrongbook.entity;
  */
 public class WrongBookItem {
 
-    /** 错题编号，由 util 层的 IdGenerator 生成 */
+    /** 错题编号，由仓库分配（内存版自增变量 / 数据库 AUTO_INCREMENT） */
     private long id;
 
     /** 科目，例如：数学、英语 */
