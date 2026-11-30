@@ -3,16 +3,18 @@
     "configurations": [
         {
             "type": "java",
-            "name": "SqlInjectionDemo",
+            "name": "AiExplainDemo",
             "request": "launch",
-            "mainClass": "com.zry.wrongbook.jdbc.SqlInjectionDemo",
-            "projectName": "wrongbook"
+            "mainClass": "com.zry.wrongbook.ui.AiExplainDemo",
+            "projectName": "wrongbook",
+            "console": "integratedTerminal"
         },
         {
             "type": "java",
             "name": "WrongBookApp (MySQL, 默认)",
             "request": "launch",
             "mainClass": "com.zry.wrongbook.ui.WrongBookApp",
+            "projectName": "wrongbook",
             "console": "integratedTerminal"
         },
         {
@@ -20,8 +22,49 @@
             "name": "WrongBookApp (内存, 临时)",
             "request": "launch",
             "mainClass": "com.zry.wrongbook.ui.WrongBookApp",
+            "projectName": "wrongbook",
             "console": "integratedTerminal",
             "args": "--memory"
+        },
+        {
+            "type": "java",
+            "name": "JdbcRepositoryDemo (MySQL 自测)",
+            "request": "launch",
+            "mainClass": "com.zry.wrongbook.jdbc.JdbcRepositoryDemo",
+            "projectName": "wrongbook",
+            "console": "integratedTerminal"
+        },
+        {
+            "type": "java",
+            "name": "AiStatesDemo (三状态演示)",
+            "request": "launch",
+            "mainClass": "com.zry.wrongbook.ui.AiStatesDemo",
+            "projectName": "wrongbook",
+            "console": "integratedTerminal"
+        },
+        {
+            "type": "java",
+            "name": "SqlInjectionDemo",
+            "request": "launch",
+            "mainClass": "com.zry.wrongbook.jdbc.SqlInjectionDemo",
+            "projectName": "wrongbook",
+            "console": "integratedTerminal"
+        },
+        {
+            "type": "java",
+            "name": "GsonQuestionDemo",
+            "request": "launch",
+            "mainClass": "com.zry.wrongbook.json.GsonQuestionDemo",
+            "projectName": "wrongbook",
+            "console": "integratedTerminal"
+        },
+        {
+            "type": "java",
+            "name": "SerializedNameDemo",
+            "request": "launch",
+            "mainClass": "com.zry.wrongbook.json.SerializedNameDemo",
+            "projectName": "wrongbook",
+            "console": "integratedTerminal"
         }
     ]
 }

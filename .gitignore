@@ -2,6 +2,7 @@
 out/
 target/
 build/
+bin/
 *.class
 
 # ===== IntelliJ IDEA =====

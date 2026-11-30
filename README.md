@@ -22,6 +22,7 @@
 - 按编号查询
 - 按科目统计数量
 - 按编号删除
+- AI 讲解（菜单 6）：按 `WRONGBOOK_AI_API_KEY` 选实现——无 Key→Mock、有 Key→HTTP、断网→自动降级，菜单标题显示当前状态
 - 默认 MySQL，数据重启后还在；加 `--memory` 可切到临时内存模式
 - 数据库连接信息支持环境变量、JVM 参数和本地 `config.properties`，不把密码提交到 Git
 
@@ -42,6 +43,9 @@ wrongbook/
 │  │               JdbcQuestionBook（Question 的 JDBC 版）
 │  │               WrongBookDataException（统一的运行时数据异常）
 │  ├─ service/     WrongBookService（校验、调用仓库、删除）
+│  │               AiService（讲解接口）、MockAiService（离线）、
+│  │               HttpAiService（联网）、AiServiceFactory（按环境变量选实现）、
+│  │               FallbackAiService（失败降级）、AiServiceException
 │  ├─ jdbc/        DbConfig（连接配置）、JdbcQueryDemo、JdbcRepositoryDemo
 │  ├─ ui/          WrongBookApp（正式菜单）、Main 和两个 Demo（演示）
 │  └─ util/        IdGenerator（v0.1 的编号工具）、ConsoleEncoding（控制台编码）
@@ -126,18 +130,29 @@ macOS / Linux 把 classpath 里的 `;` 换成 `:`。开发时也可以直接用 
 java -cp "target/classes;$connector" com.zry.wrongbook.ui.WrongBookApp
 ```
 
-菜单里的 1~5 和 0 两种模式完全一样。启动时会打印当前数据源和已有错题数量，
+菜单里的 1~6 和 0 两种模式完全一样。启动时会打印当前数据源和已有错题数量，
 看到“内存（退出后清空）”就说明当前是临时模式。
 
 ### 5. VS Code 运行与中文输入
 
-项目提供了 [.vscode/launch.json](.vscode/launch.json) 两个启动配置：
+项目在 [.vscode/launch.json](.vscode/launch.json) 里准备了几个启动配置：
 
 - **WrongBookApp (MySQL, 默认)**：默认配置，数据落库；
-- **WrongBookApp (内存, 临时)**：带 `--memory`，退出即清空。
+- **WrongBookApp (内存, 临时)**：带 `--memory`，退出即清空；
+- **JdbcRepositoryDemo (MySQL 自测)**、**SqlInjectionDemo**、**GsonQuestionDemo**、
+  **SerializedNameDemo**、**AiStatesDemo (三状态)**：对应各节课的演示类。
 
 从 VS Code 的 Run and Debug 面板选择配置运行，**不要用 Run Java 的 internal
 console**；配置已经指定 `integratedTerminal`。
+
+> **踩坑：`java.lang.Error: Unresolved compilation problems: ... cannot be resolved
+> to a type`**
+> 这不是源码少写 import，而是启动配置指到了一个“临时项目”：`mainClass` 变成
+> `main.java.com.zry...`、`projectName` 带一串哈希，说明 Java 扩展把 `src` 当成了
+> 源码根，编译出的带错字节码还留在 `bin/` 里被反复复用。处理办法：把 `mainClass`
+> 改回 `com.zry.wrongbook.jdbc.JdbcRepositoryDemo`、`projectName` 改回 `wrongbook`，
+> 删掉 `bin/`（Maven 的产物在 `target/classes`），再在命令面板执行
+> **Java: Clean Java Language Server Workspace** 重新导入。
 
 应用启动时会按 Java 探测到的控制台输入编码来选择：
 
@@ -169,6 +184,69 @@ java -cp "target/classes;$connector" com.zry.wrongbook.jdbc.JdbcRepositoryDemo
 java -cp "target/classes;$connector" com.zry.wrongbook.jdbc.JdbcQueryDemo
 ```
 
+### 7. 错题讲解演示（可选，默认不联网）
+
+菜单第 6 项“AI 讲解”就是这条链路：按编号取出一道题，调 `AiService` 生成讲解。
+**用哪个实现由环境变量 `WRONGBOOK_AI_API_KEY` 决定**（`AiServiceFactory` 里只有这一条规则），
+对应三种运行状态：
+
+| 状态 | 触发条件 | 实际用的实现 | 界面上能看到 |
+| --- | --- | --- | --- |
+| 无 Key | 没配 `WRONGBOOK_AI_API_KEY` | `MockAiService` | 菜单标题 `AI：无 Key`，不联网、输出固定 |
+| 有 Key | 配了 key，接口调得通 | `HttpAiService`（外面包 `FallbackAiService`） | 菜单标题 `AI：有 Key`，讲解放大模型原文 |
+| 断网 | 配了 key，但超时/断网/401 | 本次改用 `MockAiService` | 菜单标题变 `AI：断网降级`，并打印失败原因 |
+
+断网时的输出（菜单不会卡住，也不会退出）：
+
+```text
+[AI] 真实 AI 调用失败：调用 AI 接口失败：http://127.0.0.1:9/chat/completions（ConnectException）
+[AI] 已降级为本地 Mock 讲解（离线模板，内容仅作演示），菜单不受影响。
+【题目】1+1=?
+【科目】math（已错 1 次）
+…
+```
+
+`AiStatesDemo` 把三种状态一次跑完，**不需要真 key、也不需要真断网**：状态 2 在本机起一个假的
+`/chat/completions` 服务（走的是真实 HTTP 代码），状态 3 把假服务关掉，同一个 `HttpAiService`
+再调一次就得到 `ConnectException`，自动降级：
+
+```powershell
+$gson = "$env:USERPROFILE\.m2\repository\com\google\code\gson\gson\2.11.0\gson-2.11.0.jar"
+java "-Dstdout.encoding=UTF-8" -cp "target/classes;$gson" com.zry.wrongbook.ui.AiStatesDemo
+```
+
+`AiExplainDemo` 则按“接口 → 实现 → 回退”的顺序讲解：Mock 固定输出、`HttpAiService` 手工
+try-catch 回退、`FallbackAiService` 自动降级（第 4 段用一个“必定超时”的 lambda 模拟失败）。
+默认只跑 `MockAiService`：不联网、不要 key、同一道题每次输出完全一样，适合课堂演示。
+
+```powershell
+java "-Dstdout.encoding=UTF-8" -cp "target/classes;$gson" com.zry.wrongbook.ui.AiExplainDemo
+```
+
+想真实调用大模型时，把 key 配成**系统环境变量**（管理员 PowerShell 执行一次，之后新开的终端都能读到）：
+
+```powershell
+[Environment]::SetEnvironmentVariable('WRONGBOOK_AI_API_KEY', '你的key', 'Machine')
+```
+
+默认对接智谱 GLM，所以只需要 key；换服务商或模型时再加两个变量（同样可用 `-D` 传）：
+
+```powershell
+[Environment]::SetEnvironmentVariable('WRONGBOOK_AI_BASE_URL', 'https://open.bigmodel.cn/api/paas/v4', 'Machine')
+[Environment]::SetEnvironmentVariable('WRONGBOOK_AI_MODEL', 'glm-4-flash', 'Machine')
+```
+
+接口走 OpenAI 兼容的 `/chat/completions`，DeepSeek、通义、Kimi、OpenAI 只改地址和模型名：
+
+| 服务商 | BASE_URL | MODEL 示例 |
+| --- | --- | --- |
+| 智谱 GLM（默认） | `https://open.bigmodel.cn/api/paas/v4` | `glm-4-flash` |
+| DeepSeek | `https://api.deepseek.com` | `deepseek-chat` |
+| 通义千问 | `https://dashscope.aliyuncs.com/compatible-mode/v1` | `qwen-plus` |
+
+key 只从环境变量或 `-Dwrongbook.ai.apiKey=...` 读取，不写进代码，也不要提交到 Git。
+报 `HTTP 401` 基本是 key 和服务商对不上：key 必须属于 BASE_URL 那一家。
+
 ## 运行其它演示类（不打包）
 
 ```powershell
@@ -190,13 +268,19 @@ IDEA 直接打开 `pom.xml` 即可自动识别为 Maven 项目；运行时如果
 
 | 类 | 演示内容 |
 | --- | --- |
-| `ui/WrongBookApp` | 正式控制台程序（菜单 1-5、0 退出；默认 MySQL，`--memory` 切内存） |
+| `ui/WrongBookApp` | 正式控制台程序（菜单 1-6、0 退出；默认 MySQL，`--memory` 切内存） |
 | `jdbc/JdbcQueryDemo` | 用 PreparedStatement 查询“数学”错题，JDBC 入门 |
 | `jdbc/JdbcRepositoryDemo` | 真实走一遍 JDBC 仓库的增、查、统计、删，并清理测试数据 |
 | `jdbc/SqlInjectionDemo` | 字符串拼接注入 vs PreparedStatement 修复（只读演示） |
 | `ui/Main` | 集合版录入 5 条、打印、按编号查询 |
 | `ui/StepTwoDemo` | 增强 for 删除引发 CME、Iterator.remove 正确删除、导入按编号去重 |
 | `ui/CountByTagDemo` | HashMap + merge 按标签统计，结果按字典序输出 |
+| `json/GsonQuestionDemo` | Gson 双向转换：JSON ⇄ Question、往返校验、`TypeToken` 读写列表 |
+| `json/SerializedNameDemo` | `@SerializedName` 映射 question_id / wrong_count、`alternate` 兼容旧键、`JsonParser` 读嵌套字段 |
+| `ui/AiExplainDemo` | `AiService` 的两种实现 + 手写 try-catch 回退 + `FallbackAiService` 自动降级（第 4 段用必失败的 lambda 演示） |
+| `ui/AiStatesDemo` | 三种运行状态一次跑完：无 Key→Mock、有 Key→本地假接口走真实 HTTP、断网→关掉假接口触发降级 |
+| `service/AiServiceFactory` | 按 `WRONGBOOK_AI_API_KEY` 选实现；`stateOf()` 统一回答“现在是三种状态里的哪一种” |
+| `service/FallbackAiService` | 降级装饰器：先调真实实现，失败打印原因并改调 Mock，`fallbackCount()` 记录降级次数 |
 
 ## 说明
 

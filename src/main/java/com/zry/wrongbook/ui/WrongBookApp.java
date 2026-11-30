@@ -1,11 +1,15 @@
 package com.zry.wrongbook.ui;
 
+import com.zry.wrongbook.entity.Question;
 import com.zry.wrongbook.entity.WrongBookItem;
 import com.zry.wrongbook.jdbc.DbConfig;
 import com.zry.wrongbook.repository.InMemoryWrongBookRepository;
 import com.zry.wrongbook.repository.JdbcWrongBookRepository;
 import com.zry.wrongbook.repository.WrongBookDataException;
 import com.zry.wrongbook.repository.WrongBookRepository;
+import com.zry.wrongbook.service.AiService;
+import com.zry.wrongbook.service.AiServiceException;
+import com.zry.wrongbook.service.AiServiceFactory;
 import com.zry.wrongbook.service.WrongBookService;
 import com.zry.wrongbook.util.ConsoleEncoding;
 
@@ -34,15 +38,25 @@ public class WrongBookApp {
     /** 业务服务；具体用内存仓库还是数据库仓库，由 main 决定后传进来 */
     private final WrongBookService service;
 
+    /**
+     * AI 讲解服务。
+     *
+     * <p>具体是哪个实现由 {@link AiServiceFactory} 按环境变量决定：没配 key 就是
+     * Mock，配了 key 就是带降级的 Http。菜单只当普通 {@link AiService} 用，
+     * 标题栏会显示当前处于三种状态里的哪一种。</p>
+     */
+    private final AiService aiService;
+
     /** 数据源名称，只用于界面提示 */
     private final String dataSourceName;
 
     /** 读取控制台输入 */
     private final Scanner scanner = createScanner();
 
-    public WrongBookApp(WrongBookService service, String dataSourceName) {
+    public WrongBookApp(WrongBookService service, String dataSourceName, AiService aiService) {
         this.service = service;
         this.dataSourceName = dataSourceName;
+        this.aiService = aiService;
     }
 
     /** 程序入口：VS Code 里点这个方法的 Run 即可运行（默认 MySQL）。 */
@@ -68,12 +82,20 @@ public class WrongBookApp {
             }
 
             WrongBookService service = new WrongBookService(repository);
+
+            /*
+             * AI 讲解：由环境变量决定用哪个实现——没 key 用 Mock，有 key 用 Http，
+             * 调用失败再自动降级回 Mock。三种状态都由 AiServiceFactory 判断。
+             */
+            AiService aiService = AiServiceFactory.fromEnvironment(
+                    message -> System.out.println("[AI] " + message));
+
             System.out.println("欢迎使用错题本（分层结构示例）");
             System.out.println("当前数据源：" + (useMemory
                     ? "内存（退出后清空）"
                     : "MySQL（wrongbook.wrong_book，重启后数据还在）"));
             System.out.println("现有错题：" + service.totalCount() + " 条");
-            new WrongBookApp(service, dataSourceName).run();
+            new WrongBookApp(service, dataSourceName, aiService).run();
         } catch (WrongBookDataException e) {
             System.out.println("数据库初始化失败：" + e.getMessage());
             System.out.println("请先执行 sql/wrongbook.sql 建库建表，再检查 config.properties 或环境变量。");
@@ -128,6 +150,9 @@ public class WrongBookApp {
                     case "5":
                         deleteById();
                         break;
+                    case "6":
+                        explainById();
+                        break;
                     case "0":
                         System.out.println("已退出，再见！");
                         return;
@@ -137,6 +162,9 @@ public class WrongBookApp {
             } catch (WrongBookDataException e) {
                 // 数据库临时故障不应让整个程序崩掉，提示后继续显示菜单
                 System.out.println("数据库操作失败：" + e.getMessage());
+            } catch (RuntimeException e) {
+                // 最后一道保险：任何没预料到的异常都只影响这一次操作，菜单继续
+                System.out.println("操作失败：" + e.getMessage());
             }
         }
     }
@@ -144,12 +172,14 @@ public class WrongBookApp {
     /** 打印菜单 */
     private void printMenu() {
         System.out.println();
-        System.out.println("=== 错题本（" + dataSourceName + "） ===");
+        System.out.println("=== 错题本（" + dataSourceName + "） | AI："
+                + AiServiceFactory.stateOf(aiService).label() + " ===");
         System.out.println("1. 录入错题");
         System.out.println("2. 查看全部错题");
         System.out.println("3. 按科目统计");
         System.out.println("4. 按编号查询");
         System.out.println("5. 删除错题");
+        System.out.println("6. AI 讲解（真实调用失败自动降级）");
         System.out.println("0. 退出");
         System.out.print("请选择：");
     }
@@ -227,6 +257,52 @@ public class WrongBookApp {
         } else {
             System.out.println("编号 " + id + " 不存在，未删除。");
         }
+    }
+
+    /**
+     * 按编号取一条错题，交给 AI 讲解。
+     *
+     * <p>正常情况下 {@link FallbackAiService} 已经把超时、断网、401 这类问题
+     * 降级成 Mock 了，这里的 try-catch 是留给“连兜底都失败”的极端情况：
+     * 顶多丢掉这一条讲解，不能让菜单消失。</p>
+     */
+    private void explainById() {
+        Long id = readId();
+        if (id == null) {
+            return;
+        }
+
+        WrongBookItem item = service.findById(id).orElse(null);
+        if (item == null) {
+            System.out.println("编号 " + id + " 不存在。");
+            return;
+        }
+
+        System.out.println();
+        System.out.println("===== AI 讲解 =====");
+        System.out.println(item);
+
+        try {
+            System.out.println();
+            System.out.println(aiService.explain(toQuestion(item)));
+        } catch (AiServiceException e) {
+            // 真实实现和 Mock 都没给出结果：只放弃这一条，回到菜单
+            System.out.println("AI 讲解失败：" + e.getMessage());
+            System.out.println("本条跳过，已回到菜单。");
+        }
+    }
+
+    /**
+     * 把 WrongBookItem 转成 AiService 需要的 Question。
+     *
+     * <p>两个实体字段名不同（subject/question/tag/content），但说的是同一道题。
+     * 这种“适配”写在 ui 层最合适：service 和 entity 都不用为了对方改字段。</p>
+     */
+    private static Question toQuestion(WrongBookItem item) {
+        Question question = new Question(
+                item.getId(), item.getSubject(), item.getQuestion(), item.getAnswer());
+        question.setWrongCount(item.getWrongCount());
+        return question;
     }
 
     /** 读取一个编号；输入不是数字时返回 null */

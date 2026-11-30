@@ -1,3 +1,11 @@
 {
-    "java.configuration.updateBuildConfiguration": "automatic"
+    // 以 Maven 为准：改 pom.xml 或源码后自动重新导入、重编译
+    "java.configuration.updateBuildConfiguration": "automatic",
+    // 编译没通过就直接报错，不要带着错误去运行（否则会抛出
+    // Error: Unresolved compilation problems 这种“假异常”，看起来像类丢了）
+    "java.debug.settings.onBuildFailureProceed": false,
+    // Maven 项目正常导入时这两项不生效；万一 Java 扩展把本目录当成
+    // “非托管项目”，也让它按 Maven 的源码根找包，避免把 src 当源码根、
+    // 把 com.zry... 误判成 main.java.com.zry...
+    "java.project.sourcePaths": ["src/main/java"]
 }
