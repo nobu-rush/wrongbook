@@ -1,4 +1,4 @@
-# 错题本（Maven 版 v0.2）
+# 错题本（Maven 版 v0.3）
 
 同一套控制台程序，支持两种数据源：
 
@@ -7,7 +7,8 @@
 
 两种模式共用 service、ui 和菜单，只替换 repository 实现。JDBC 的完整说明见
 [docs/step3-jdbc.md](docs/step3-jdbc.md)，SQL 注入演示见
-[docs/sql-injection.md](docs/sql-injection.md)。
+[docs/sql-injection.md](docs/sql-injection.md)。架构与设计取舍见
+[docs/design.md](docs/design.md)，README 模板见 [docs/README-template.md](docs/README-template.md)。
 
 ## 环境要求
 
@@ -105,7 +106,7 @@ java "-Dwrongbook.config=D:\code\wrongbook\wrongbook\config.properties" ...
 `./mvnw` 代替 `.\mvnw.cmd`。
 
 `clean package` 会把源码编译到 `target/classes`，并打出可执行 jar
-`target/wrongbook-0.2.0.jar`（主类 `com.zry.wrongbook.ui.WrongBookApp`）。
+`target/wrongbook-0.3.0.jar`（主类 `com.zry.wrongbook.ui.WrongBookApp`）。
 
 ### 4. 运行
 
@@ -114,13 +115,13 @@ java "-Dwrongbook.config=D:\code\wrongbook\wrongbook\config.properties" ...
 
 ```powershell
 $connector = "$env:USERPROFILE\.m2\repository\com\mysql\mysql-connector-j\8.4.0\mysql-connector-j-8.4.0.jar"
-java -cp "target/wrongbook-0.2.0.jar;$connector" com.zry.wrongbook.ui.WrongBookApp
+java -cp "target/wrongbook-0.3.0.jar;$connector" com.zry.wrongbook.ui.WrongBookApp
 ```
 
 **内存版（临时，不保存）**：
 
 ```powershell
-java -jar target/wrongbook-0.2.0.jar --memory
+java -jar target/wrongbook-0.3.0.jar --memory
 ```
 
 macOS / Linux 把 classpath 里的 `;` 换成 `:`。开发时也可以直接用 `target/classes`
